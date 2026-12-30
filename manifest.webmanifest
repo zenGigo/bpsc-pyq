@@ -1,0 +1,19 @@
+{
+  "background_color": "#0f0e2a",
+  "description": "BPSC Prelims PYQs: topic-wise and mixed practice with analysis.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "name": "BPSC PYQ",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "BPSC PYQ",
+  "start_url": ".",
+  "theme_color": "#1e1b4b"
+}
