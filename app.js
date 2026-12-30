@@ -110,6 +110,8 @@ async function renderHome() {
     <div class="row mut"><span>18 papers · 2001–2025</span><span>Deleted ${idx.counts.deleted}</span></div>
     <div class="row mut" style="margin-top:6px"><span>Similar ready</span><span>${idx.counts.similar.toLocaleString("en-IN")} / ${(idx.counts.original * 2).toLocaleString("en-IN")}</span></div>
     <div class="bar light"><i style="width:${Math.round((idx.counts.similar / (idx.counts.original * 2)) * 100)}%"></i></div>
+    ${idx.counts.relatedPoints != null ? `<div class="row mut" style="margin-top:6px"><span>💡 Hint points</span><span>${idx.counts.relatedPoints.toLocaleString("en-IN")} / ${idx.counts.total.toLocaleString("en-IN")}</span></div>
+    <div class="bar light"><i style="width:${Math.round((idx.counts.relatedPoints / idx.counts.total) * 100)}%"></i></div>` : ""}
   </section>`;
   $("#missionBtn").onclick = startMission;
   $("#goTopics").onclick = renderTopics;
@@ -344,16 +346,33 @@ function nextQ() {
   if (s.i >= s.qs.length - 1) { clearInterval(timerInt); return s.mode === "test" ? finishTest() : finishPractice(); }
   s.i++; renderQuestion(); window.scrollTo(0, 0);
 }
+const hl = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong class="hl">$1</strong>');
+function hintHtml(q) {
+  let ee = q.ee || q.expl || null;
+  if (ee) ee = ee.replace(/^\s*The correct answer is option\s*['"]?[A-E]['"]?\s*[.:]?\s*/i, "").trim() || null;
+  const eh = q.eh || null, mt = q.mt || null;
+  const pts = Array.isArray(q.rp) ? q.rp.filter(Boolean).slice(0, 5) : [];
+  let body = "";
+  if (ee || eh || mt || q.cn) {
+    body += ee ? `<div>${esc(ee)}</div>` : "";
+    body += eh ? `<div class="hi">${esc(eh)}</div>` : "";
+    body += q.cn && !ee ? `<div>${esc(q.cn)}</div>` : "";
+    body += mt ? `<div class="trick">💡 ${esc(mt)}</div>` : "";
+  } else {
+    body += `<div>Answer ${esc(q.a)}${q.o && q.o[q.a] ? ": " + esc(q.o[q.a]) : ""} · ${esc(q.t || chName(q.c))}</div>`;
+  }
+  if (pts.length) {
+    body += `<div class="rptitle">📌 Related Points</div><ul class="rpoints">${pts.map((p) => `<li>${hl(p)}</li>`).join("")}</ul>`;
+  } else {
+    body += `<div class="rpsoon">Related points coming soon</div>`;
+  }
+  return `<details class="hint"><summary><span class="hintic">💡</span><span class="hintt">Hint / Short Note</span><span class="chev">▾</span></summary><div class="hintbody">${body}</div></details>`;
+}
 function feedbackHtml(q, picked) {
   const ok = picked === q.a;
   let h = `<div class="result ${ok ? "ok" : "no"}">${ok ? "✓ Correct" : "✗ Wrong"} · Answer ${esc(q.a)}</div>`;
   if (!ok) h += `<div class="conf">${[["concept", "Concept"], ["confusion", "Confusion"], ["silly", "Silly"], ["guess", "Guess"], ["time", "Time"]].map(([v, l]) => `<button data-reason="${v}" class="${S.attempts[q.i] && S.attempts[q.i].reason === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  const ee = q.ee || q.expl || null, eh = q.eh || null, mt = q.mt || null;
-  if (ee || eh || mt || q.cn) {
-    h += `<div class="expl">${ee ? `<div>${esc(ee)}</div>` : ""}${eh ? `<div class="hi">${esc(eh)}</div>` : ""}${q.cn && !ee ? `<div>${esc(q.cn)}</div>` : ""}${mt ? `<div class="trick">💡 ${esc(mt)}</div>` : ""}</div>`;
-  } else {
-    h += `<div class="expl"><div>${esc(q.t || chName(q.c))}${q.st ? " · " + esc(q.st) : ""}</div></div>`;
-  }
+  h += hintHtml(q);
   if (q.k === "original") h += `<button class="btn sec" id="simBtn">🟢 Similar (2)</button>`;
   return h;
 }
@@ -382,7 +401,7 @@ function finishTest() {
   const mins = Math.max(1, Math.round((Date.now() - s.started) / 60000));
   const review = s.qs.map((q) => {
     const a = s.answers[q.i];
-    return `<div class="review"><span class="dot ${q.k === "original" ? "r" : "g"}"></span> <strong>${a ? (a === q.a ? "✓" : "✗") : "—"}</strong> ${esc(q.s.slice(0, 140))}<br><span class="mut">Answer ${esc(q.a)}${a && a !== q.a ? " · You: " + esc(a) : ""} · ${esc(chName(q.c))}</span></div>`;
+    return `<div class="review"><span class="dot ${q.k === "original" ? "r" : "g"}"></span> <strong>${a ? (a === q.a ? "✓" : "✗") : "—"}</strong> ${esc(q.s.slice(0, 140))}<br><span class="mut">Answer ${esc(q.a)}${a && a !== q.a ? " · You: " + esc(a) : ""} · ${esc(chName(q.c))}</span>${hintHtml(q)}</div>`;
   }).join("");
   session = null;
   app.innerHTML = `<section class="card" style="text-align:center">

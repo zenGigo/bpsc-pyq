@@ -1,4 +1,4 @@
-const CACHE = "bpsc-pyq-gh1825";
+const CACHE = "bpsc-pyq-hint1";
 const CORE = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icon.svg", "data/index.json"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
